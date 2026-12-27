@@ -1,4 +1,10 @@
-publish.py
-*.log
 .DS_Store
 Thumbs.db
+.env
+.env.*
+node_modules/
+dist/
+*.log
+.vscode/
+.idea/
+publish.py

@@ -1,5 +1,5 @@
 /**
- * KYOKO PURE CITRUS 1000MG // E-COMMERCE & INTERACTIVE LOGIC
+ * KYOKO PURE CITRUS 1000MG: E-COMMERCE & INTERACTIVE LOGIC
  * Mengelola keranjang belanja interaktif, kalkulator dahaga, dan mikro-interaksi 60fps.
  */
 
@@ -14,7 +14,7 @@ document.addEventListener('DOMContentLoaded', () => {
     heroPack: {
       type: 'single',
       price: 28000,
-      title: 'Kyoko Solar Citrus 1000mg (1 Botol 330ml)',
+      title: 'Kyoko Solar Citrus 1000mg',
       qty: 1
     }
   };
@@ -108,9 +108,11 @@ document.addEventListener('DOMContentLoaded', () => {
   // ---------------------------------------------------------------------------
   // 3. FUNGSI KERANJANG BELANJA
   // ---------------------------------------------------------------------------
+  const mainContent = document.getElementById('main-content');
   const openCart = () => {
     cartDrawer.setAttribute('data-state', 'open');
     cartBackdrop.classList.add('is-active');
+    if (mainContent) mainContent.inert = true;
     document.body.style.overflow = 'hidden';
     cartCloseBtn.focus();
   };
@@ -118,6 +120,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const closeCart = () => {
     cartDrawer.setAttribute('data-state', 'closed');
     cartBackdrop.classList.remove('is-active');
+    if (mainContent) mainContent.inert = false;
     document.body.style.overflow = '';
     cartOpenBtn.focus();
   };
@@ -201,8 +204,23 @@ document.addEventListener('DOMContentLoaded', () => {
 
   // Keyboard Accessibility: Esc Key
   window.addEventListener('keydown', (e) => {
-    if (e.key === 'Escape' && cartDrawer.getAttribute('data-state') === 'open') {
+    if (cartDrawer.getAttribute('data-state') !== 'open') return;
+    if (e.key === 'Escape') {
       closeCart();
+      return;
+    }
+    if (e.key === 'Tab') {
+      const focusable = Array.from(cartDrawer.querySelectorAll('button:not([disabled]), a[href], input, [tabindex="0"]'));
+      if (!focusable.length) return;
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) {
+        e.preventDefault();
+        last.focus();
+      } else if (!e.shiftKey && document.activeElement === last) {
+        e.preventDefault();
+        first.focus();
+      }
     }
   });
 
@@ -225,12 +243,10 @@ document.addEventListener('DOMContentLoaded', () => {
     checkoutBtn.addEventListener('click', () => {
       if (state.cart.length === 0) return;
       const totalAmount = state.cart.reduce((sum, i) => sum + (i.price * i.qty), 0);
-      const itemsListText = state.cart.map(i => `• ${i.name} (${i.qty}x) = ${formatIDR(i.price * i.qty)}`).join('%0A');
-      const waMessage = `Halo Kyoko Pure Citrus,%0A%0ASaya ingin memesan minuman jeruk dingin untuk meredakan dahaga:%0A${itemsListText}%0A%0ATotal Pesanan: ${formatIDR(totalAmount)}%0AMohon dikirim dengan pendingin suhu di bawah 4°C. Terima kasih!`;
-      
-      // Buka format pemesanan WhatsApp resmi atau konfirmasi modal
-      const waUrl = `https://wa.me/?text=${waMessage}`;
-      window.open(waUrl, '_blank');
+      const itemsListText = state.cart.map(i => `- ${i.name} (${i.qty}x) = ${formatIDR(i.price * i.qty)}`).join('\n');
+      const waMessage = `Halo Kyoko Pure Citrus,\n\nSaya ingin memesan minuman jeruk dingin:\n${itemsListText}\n\nTotal Pesanan: ${formatIDR(totalAmount)}\nMohon dikirim dalam pendingin suhu di bawah 4°C. Terima kasih!`;
+      const waUrl = `https://wa.me/?text=${encodeURIComponent(waMessage)}`;
+      window.open(waUrl, '_blank', 'noopener,noreferrer');
       showToast('Membuka pesanan via WhatsApp...');
     });
   }
@@ -257,8 +273,8 @@ document.addEventListener('DOMContentLoaded', () => {
       state.heroPack.type = packType;
       state.heroPack.price = packPrice;
       state.heroPack.title = packType === 'bundle6' 
-        ? 'Peti Dingin 6 Botol Kyoko Solar' 
-        : 'Kyoko Solar Citrus 1000mg (1 Botol)';
+        ? 'Peti Dingin 6 Botol Kyoko Solar'
+        : 'Kyoko Solar Citrus 1000mg';
       updateHeroPriceDisplay();
     });
   });
@@ -378,7 +394,7 @@ document.addEventListener('DOMContentLoaded', () => {
   const heroPlate = document.getElementById('heroVisualPlate');
   const bottleWrap = document.querySelector('.cinematic-bottle-wrap');
 
-  if (heroPlate && bottleWrap && window.matchMedia('(hover: hover)').matches) {
+  if (heroPlate && bottleWrap && window.matchMedia('(hover: hover)').matches && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
     heroPlate.addEventListener('mousemove', (e) => {
       const rect = heroPlate.getBoundingClientRect();
       const x = e.clientX - rect.left - rect.width / 2;
